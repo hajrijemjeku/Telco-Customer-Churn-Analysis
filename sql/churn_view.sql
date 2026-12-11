@@ -1,3 +1,4 @@
+
 create view vw_churn_clean as
 select 
     customerID,
