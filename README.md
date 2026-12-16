@@ -50,19 +50,20 @@ The report connects to `vw_churn_clean` (Import mode) and has 5 pages:
 | **4. Customers** | When do customers leave, and which customer types leave more? |
 | **5. Findings & Recommendations** | Summary of insights and suggested actions |
 
-### Key DAX Measures
+### Key DAX Measures & Columns
 
-| Measure | Definition |
-| :--- | :--- |
-| `Total Customers` | Distinct count of `customerID` |
-| `Total Lost Customers` | Customers with `ChurnFlag = 1` |
-| `Total Active Customers` | Customers with `ChurnFlag = 0` |
-| `Churn Rate` | `Total Lost Customers ÷ Total Customers` |
-| `Total Revenue Per Month` | Sum of `MonthlyCharges` |
-| `Lost Revenue Per Month` | Sum of `MonthlyCharges` for churned customers |
-| `Lost Revenue %` | `Lost Revenue Per Month ÷ Total Revenue Per Month` |
-| `Share of All Churn` | A segment's lost customers ÷ all lost customers |
-| `Avg Monthly Charge` | Average of `MonthlyCharges` |
+| Name | Type | Definition |
+| :--- | :--- | :--- |
+| `Total Customers` | Measure | Distinct count of `customerID` |
+| `Total Lost Customers` | Measure | Customers with `ChurnFlag = 1` |
+| `Total Active Customers` | Measure | Customers with `ChurnFlag = 0` |
+| `Churn Rate` | Measure | `Total Lost Customers ÷ Total Customers` |
+| `Total Revenue Per Month` | Measure | Sum of `MonthlyCharges` |
+| `Lost Revenue Per Month` | Measure | Sum of `MonthlyCharges` for churned customers |
+| `Lost Revenue %` | Measure | `Lost Revenue Per Month ÷ Total Revenue Per Month` |
+| `Share of All Churn` | Measure | A segment's lost customers ÷ all lost customers |
+| `Avg Monthly Charge` | Measure | Average of `MonthlyCharges` |
+| `AddOnCount` | Calculated column | Number of add-ons (0 to 6) a customer has: Online Security, Online Backup, Device Protection, Tech Support, Streaming TV, Streaming Movies |
 
 > **Method note:** segments are always compared using **rates** (`Churn Rate`, `Lost Revenue %`), never raw counts. Raw counts mislead because segments differ in size.
 
@@ -71,7 +72,7 @@ The report connects to `vw_churn_clean` (Import mode) and has 5 pages:
 ### 📄 Page 1: Overview, Key Findings
 
 **1. Overall impact.**
-**26.54%** of customers churned (about 1 in 4 of the 7,043 customers), and they represented **30.5%** of monthly recurring revenue. Because the share of revenue lost is higher than the share of customers lost, the customers who left were paying **more than average** each month. This may be linked to paid extras such as internet service or add-ons. It is tested on the Services page.
+**26.54%** of customers churned (about 1 in 4 of the 7,043 customers), and they represented **30.5%** of monthly recurring revenue. Because the share of revenue lost is higher than the share of customers lost, the customers who left were paying **more than average** each month. The Services page shows why (see Services finding 2).
 
 **2. Contract type is the strongest driver.**
 Churn rate by contract type:
@@ -96,11 +97,73 @@ In every tenure group, customers without dependents have a higher churn rate and
 **6. Long-tenure customers are stable.**
 Customers with 2 or more years of tenure show low churn, with no standout segments.
 
-> **Important:** these findings show **associations, not proven causes**. The dataset is a single snapshot with no dates, exit surveys, or cost data.
+---
+
+### 📄 Page 2: Services, Key Findings
+
+The page is organized in two layers, following how the data is structured:
+
+* **Core services:** what a customer signs up for (`InternetService`, `PhoneService`, `MultipleLines`).
+* **Internet add-ons:** extras that only exist on top of an internet connection (`OnlineSecurity`, `OnlineBackup`, `DeviceProtection`, `TechSupport`, `StreamingTV`, `StreamingMovies`).
+
+> **Fair comparison rule:** the 1,526 customers with no internet cannot buy add-ons, so add-on charts compare only the **5,517 customers who have internet** (DSL or Fiber optic).
+
+#### Layer 1: Core services
+
+**1. Fiber optic customers churn the most, and they are also the most expensive.**
+
+| Internet type | Churn Rate | Avg Monthly Charge |
+| :--- | :---: | :---: |
+| **Fiber optic** | **42%** | **$92** |
+| DSL | 19% | $58 |
+| No internet (phone only) | 7.4% | $21 |
+
+Losing a Fiber customer costs about $92 per month, compared with about $58 for a DSL customer. This is consistent with the Overview finding that churned customers paid more than average: the high-priced, high-churn Fiber segment likely explains why lost revenue (30.5%) is larger than lost customers (26.54%). Phone-only customers are the most stable group but also the lowest value.
+
+**2. Phone service and multiple lines show little relationship with churn.**
+
+| Column | Yes | No | No Phone Service |
+| :--- | :---: | :---: | :---: |
+| `PhoneService` | 26.7% | 24.9% | n/a |
+| `MultipleLines` | 28.6% | about 25% | about 25% |
+
+The gaps are small, so having phone service, or more than one line, does not appear to be a strong churn signal.
+
+#### Layer 2: Internet add-ons
+
+**3. Protection and support add-ons are associated with much lower churn.**
+
+| Add-on | Churn with add-on (Yes) | Churn without (No) |
+| :--- | :---: | :---: |
+| Online Security | 14.6% | 41.7% |
+| Online Backup | 21.5% | 40.0% |
+| Device Protection | 22.5% | 39.1% |
+| Tech Support | 15.2% | 41.6% |
+
+Customers without these add-ons churn at roughly two to three times the rate of customers who have them. Online Security and Tech Support show the largest gap.
+
+**4. Streaming add-ons make little difference.**
+
+| Add-on | Churn with add-on (Yes) | Churn without (No) |
+| :--- | :---: | :---: |
+| Streaming TV | 30.0% | 33.5% |
+| Streaming Movies | 30.0% | 33.7% |
+
+Entertainment extras are associated with only a small drop in churn (3 to 4 points), compared with 17 to 27 points for protection and support add-ons.
+
+**5. The more add-ons a customer has, the less likely they are to leave.**
+Churn rate by number of add-ons (internet customers only):
+
+| Add-ons | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Churn Rate** | 52.2% | 45.8% | 36.0% | 27.4% | 22.3% | 12.4% | 5.3% |
+
+Churn falls at every step, from more than half of customers with no add-ons to about 5% of customers with all six. *The groups with 5 and 6 add-ons are smaller, so read those two percentages with caution.*
+
+> **Caution:** these are associations, not proven causes. Customers who buy more add-ons may also be on longer contracts or have been customers for longer. The relationship should be tested in combination with contract type before drawing a firm conclusion.
 
 ---
 
-### 📄 Page 2: Services *(coming next)*
 ### 📄 Page 3: Billing & Payment *(coming next)*
 ### 📄 Page 4: Customers *(coming next)*
 ### 📄 Page 5: Findings & Recommendations *(coming next)*
@@ -119,7 +182,7 @@ Customers with 2 or more years of tenure show low churn, with no standout segmen
 * [x] Build clean SQL view (`vw_churn_clean`)
 * [x] Create core DAX measures
 * [x] Build Overview page and document its findings
-* [ ] Build and document Services page
+* [x] Build Services page and document its findings
 * [ ] Build and document Billing & Payment page
 * [ ] Build and document Customers page
 * [ ] Write final findings and retention recommendations
